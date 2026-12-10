@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>AI Chat Social Prototype</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]), textarea { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #f4f5fa;
+        --surface: #ffffff;
+        --surface-2: #eceef6;
+        --ink: #14172b;
+        --ink-soft: #4c5170;
+        --line: #d8dbe9;
+        --accent: #5a4bd1;
+        --accent-ink: #ffffff;
+        --accent-soft: #e6e2fb;
+        --teal: #0e7c86;
+        --warn-bg: #fdeeee;
+        --warn-line: #e5a3a3;
+        --warn-ink: #8c2323;
+        --ok-bg: #e7f5ec;
+        --ok-ink: #1d6b3c;
+        --drop-bg: #efeafd;
+        --shadow: 0 10px 30px rgba(20, 23, 43, .10);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0e1a;
+          --surface: #12172a;
+          --surface-2: #1a2040;
+          --ink: #eef0fb;
+          --ink-soft: #a6abd0;
+          --line: #2a3157;
+          --accent: #7d6ef0;
+          --accent-ink: #ffffff;
+          --accent-soft: #262058;
+          --teal: #3ec6d4;
+          --warn-bg: #3a1d24;
+          --warn-line: #7c3542;
+          --warn-ink: #ffb3ba;
+          --ok-bg: #173527;
+          --ok-ink: #8fe3ae;
+          --drop-bg: #241d4d;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        line-height: 1.55;
+      }
+      h1, h2, h3 { font-family: "Sora", -apple-system, sans-serif; line-height: 1.2; margin: 0; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+      a { color: var(--accent); }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+      /* ---------- Intro ---------- */
+      .intro { padding: 40px 0 8px; }
+      .intro h1 { font-size: clamp(1.9rem, 5vw, 3rem); font-weight: 800; max-width: 16ch; }
+      .intro h1 .grad { color: var(--accent); }
+      .intro p.lede { font-size: 1.08rem; color: var(--ink-soft); max-width: 62ch; margin: 14px 0 0; }
+      .loop-strip {
+        display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 4px; padding: 0; list-style: none;
+      }
+      .loop-strip li {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+        padding: 7px 14px; font-size: .86rem; font-weight: 600; display: flex; align-items: center; gap: 8px;
+      }
+      .loop-strip .n {
+        background: var(--accent); color: var(--accent-ink); border-radius: 999px;
+        width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
+        font-size: .72rem; font-weight: 700; flex: none;
+      }
+      .loop-strip .arrow { color: var(--ink-soft); font-weight: 400; }
+
+      /* ---------- Layout ---------- */
+      .stage { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 28px; align-items: start; padding: 26px 0 10px; }
+      @media (max-width: 860px) { .stage { grid-template-columns: 1fr; } }
+      .stage h2 { font-size: 1.35rem; margin-bottom: 6px; }
+      .stage .sub { color: var(--ink-soft); font-size: .95rem; margin: 0 0 14px; }
+
+      /* ---------- Chat phone ---------- */
+      .phone {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 26px;
+        box-shadow: var(--shadow); overflow: hidden; position: sticky; top: 16px;
+      }
+      @media (max-width: 860px) { .phone { position: static; } }
+      .phone-head {
+        padding: 14px 18px; border-bottom: 1px solid var(--line);
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      }
+      .phone-head .room { font-family: "Sora", sans-serif; font-weight: 700; font-size: .98rem; }
+      .phone-head .live { font-size: .74rem; font-weight: 700; color: var(--teal); letter-spacing: .04em; }
+      .chat-scroll { padding: 16px; display: flex; flex-direction: column; gap: 14px; max-height: 78vh; overflow-y: auto; }
+      .bubble {
+        background: var(--surface-2); border-radius: 14px; padding: 10px 13px; font-size: .92rem; max-width: 88%;
+      }
+      .bubble .who { font-size: .74rem; font-weight: 700; color: var(--ink-soft); margin-bottom: 2px; }
+      .bubble.mine { align-self: flex-end; background: var(--accent-soft); }
+      .sys-note { font-size: .8rem; color: var(--ink-soft); text-align: center; }
+
+      /* Composer */
+      .composer { border-top: 1px solid var(--line); padding: 14px 16px 16px; background: var(--surface); }
+      .composer label { font-size: .8rem; font-weight: 700; color: var(--ink-soft); display: block; margin-bottom: 6px; }
+      .composer textarea {
+        width: 100%; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg);
+        color: var(--ink); font: inherit; font-size: .95rem; padding: 10px 12px; resize: vertical; min-height: 64px;
+      }
+      .composer textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+      .composer textarea:disabled { opacity: .55; }
+      .composer-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+      .count { font-size: .8rem; color: var(--ink-soft); margin-left: auto; }
+      .count.over { color: var(--warn-ink); font-weight: 700; }
+      .btn {
+        border: 0; border-radius: 999px; padding: 9px 18px; font: inherit; font-size: .9rem; font-weight: 700;
+        cursor: pointer; background: var(--accent); color: var(--accent-ink); min-height: 2.5rem;
+      }
+      .btn:disabled { opacity: .45; cursor: not-allowed; }
+      .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+      .btn.small { padding: 6px 14px; font-size: .83rem; min-height: 2.25rem; }
+      .hint { font-size: .8rem; color: var(--ink-soft); margin: 8px 0 0; }
+      .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .examples button {
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px;
+        font: inherit; font-size: .78rem; padding: 6px 11px; cursor: pointer; min-height: 2.25rem;
+      }
+
+      /* Gate / block states */
+      .gate { border-radius: 12px; padding: 12px 14px; font-size: .9rem; margin-top: 12px; display: none; }
+      .gate.show { display: block; }
+      .gate.checking { background: var(--surface-2); color: var(--ink-soft); }
+      .gate.blocked { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); }
+      .gate.blocked strong { display: block; margin-bottom: 2px; }
+      .gate .gate-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+      .gate .gate-actions .btn { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); }
+
+      /* ---------- Popup inside chat ---------- */
+      .popup {
+        display: none; margin: 0 16px 16px; border: 1.5px solid var(--accent); border-radius: 18px;
+        background: var(--surface); box-shadow: var(--shadow); overflow: hidden;
+      }
+      .popup.show { display: block; }
+      .popup-head { padding: 12px 14px 0; display: flex; align-items: flex-start; gap: 10px; }
+      .popup-head h3 { font-size: .95rem; }
+      .popup-head .x { margin-left: auto; }
+      .icon-btn {
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px;
+        width: 2.25rem; height: 2.25rem; font-size: 1rem; cursor: pointer; flex: none; line-height: 1;
+      }
+      .prompt-line { padding: 4px 14px 0; font-size: .76rem; color: var(--ink-soft); word-break: break-word; }
+      .prompt-line .mono { color: var(--ink); }
+      .popup-body { padding: 12px 14px 14px; }
+      .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .tile { position: relative; border-radius: 12px; overflow: hidden; border: 3px solid transparent; background: var(--surface-2); }
+      .tile img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; cursor: grab; }
+      .tile img:active { cursor: grabbing; }
+      .tile.selected { border-color: var(--accent); }
+      .tile .pick {
+        position: absolute; left: 8px; right: 8px; bottom: 8px; display: none;
+      }
+      .tile.selected .pick { display: block; }
+      .tile .pick .btn { width: 100%; box-shadow: var(--shadow); }
+      .skeleton { aspect-ratio: 1; border-radius: 12px; background: var(--surface-2); position: relative; overflow: hidden; }
+      .skeleton::after {
+        content: ""; position: absolute; inset: 0;
+        background: linear-gradient(100deg, transparent 30%, rgba(127,127,180,.18) 50%, transparent 70%);
+        animation: shimmer 1.2s infinite;
+      }
+      @keyframes shimmer { from { transform: translateX(-100%);} to { transform: translateX(100%);} }
+      @media (prefers-reduced-motion: reduce) { .skeleton::after { animation: none; } }
+      .popup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+      .popup-status { font-size: .82rem; color: var(--ink-soft); }
+      .empty-state { text-align: center; padding: 18px 8px 6px; }
+      .empty-state p { margin: 0 0 6px; font-size: .92rem; }
+      .empty-state .small-note { font-size: .8rem; color: var(--ink-soft); }
+
+      /* Drop zone / preview */
+      .dropzone {
+        margin: 0 16px 16px; border: 2px dashed var(--line); border-radius: 18px; padding: 16px;
+        text-align: center; color: var(--ink-soft); font-size: .9rem; display: none;
+      }
+      .dropzone.show { display: block; }
+      .dropzone.over { border-color: var(--accent); background: var(--drop-bg); color: var(--ink); }
+      .preview { display: none; margin: 0 16px 16px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+      .preview.show { display: block; }
+      .preview img { width: 100%; display: block; aspect-ratio: 1; object-fit: cover; }
+      .preview .cap { padding: 12px 14px; font-size: .93rem; }
+      .preview .cap .lbl { font-size: .72rem; font-weight: 700; letter-spacing: .05em; color: var(--ink-soft); text-transform: uppercase; }
+      .preview-actions { display: flex; gap: 8px; padding: 0 14px 14px; flex-wrap: wrap; }
+
+      /* ---------- Feed ---------- */
+      .feed { display: flex; flex-direction: column; gap: 18px; }
+      .post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+      .post img.main { width: 100%; display: block; aspect-ratio: 1; object-fit: cover; }
+      .post-body { padding: 13px 16px 15px; }
+      .post-meta { display: flex; align-items: baseline; gap: 8px; font-size: .83rem; color: var(--ink-soft); margin-bottom: 5px; }
+      .post-meta .author { font-weight: 700; color: var(--ink); font-size: .92rem; }
+      .post-cap { margin: 0 0 8px; font-size: .97rem; }
+      .prov { font-size: .78rem; }
+      .prov button {
+        background: none; border: 0; color: var(--teal); font: inherit; font-size: .78rem; font-weight: 700;
+        cursor: pointer; padding: 4px 2px; min-height: 2rem;
+      }
+      .prov .prompt-text { display: none; color: var(--ink-soft); margin-top: 3px; word-break: break-word; }
+      .prov.open .prompt-text { display: block; }
+      .post-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+      .post-actions button {
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px;
+        font: inherit; font-size: .83rem; font-weight: 600; padding: 6px 13px; cursor: pointer; min-height: 2.25rem;
+      }
+      .post-actions button.liked { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .comments { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; display: none; }
+      .comments.open { display: block; }
+      .comments p { margin: 0 0 6px; font-size: .88rem; }
+      .comments p .who { font-weight: 700; }
+      .comment-row { display: flex; gap: 8px; margin-top: 8px; }
+      .comment-row input {
+        flex: 1; border: 1.5px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink);
+        font: inherit; font-size: .88rem; padding: 7px 13px; min-width: 0;
+      }
+      .modlog { margin-top: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+      .modlog h3 { font-size: .95rem; margin-bottom: 4px; }
+      .modlog p, .modlog li { font-size: .85rem; color: var(--ink-soft); }
+      .modlog ul { margin: 6px 0 0; padding-left: 18px; }
+
+      /* ---------- Spec sections ---------- */
+      .spec { padding: 34px 0 60px; }
+      .spec section { margin-bottom: 38px; }
+      .spec h2 { font-size: 1.45rem; margin-bottom: 8px; }
+      .spec h2 .secno { color: var(--accent); margin-right: 8px; }
+      .spec p { max-width: 75ch; color: var(--ink-soft); }
+      .spec p strong, .spec li strong { color: var(--ink); }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+      table { width: 100%; border-collapse: collapse; font-size: .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+      th, td { text-align: left; padding: 10px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { background: var(--surface-2); font-family: "Sora", sans-serif; font-size: .82rem; }
+      tr:last-child td { border-bottom: 0; }
+      .table-scroll { overflow-x: auto; border-radius: var(--radius); }
+      ul.tight { margin: 8px 0; padding-left: 20px; color: var(--ink-soft); }
+      ul.tight li { margin-bottom: 5px; }
+      .checklist { list-style: none; padding: 0; margin: 10px 0 0; }
+      .checklist li { padding: 9px 0 9px 30px; position: relative; border-bottom: 1px solid var(--line); color: var(--ink-soft); font-size: .93rem; }
+      .checklist li:last-child { border-bottom: 0; }
+      .checklist li::before {
+        content: ""; position: absolute; left: 2px; top: 12px; width: 15px; height: 15px;
+        border: 2px solid var(--accent); border-radius: 4px;
+      }
+      .formula {
+        background: var(--surface-2); border-radius: 12px; padding: 14px 16px; font-size: .95rem; margin: 12px 0;
+      }
+      .formula .mono { font-size: .88rem; word-break: break-word; }
+      footer { border-top: 1px solid var(--line); padding: 20px 0 34px; color: var(--ink-soft); font-size: .85rem; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <h1>Type it. <span class="grad">The image is made for you.</span></h1>
+        <p class="lede">AI Chat Social is a chat-first social network where every post starts as typed text. Finish typing, pass the guideline check, and generated images appear in a popup inside the chat. Drag the one you want into your post. No upload step, ever.</p>
+        <ol class="loop-strip">
+          <li><span class="n">1</span> Type in chat</li><li class="arrow">→</li>
+          <li><span class="n">2</span> Finish typing</li><li class="arrow">→</li>
+          <li><span class="n">3</span> Guideline check</li><li class="arrow">→</li>
+          <li><span class="n">4</span> Image generated</li><li class="arrow">→</li>
+          <li><span class="n">5</span> Popup inside chat</li><li class="arrow">→</li>
+          <li><span class="n">6</span> Drag &amp; drop</li><li class="arrow">→</li>
+          <li><span class="n">7</span> Post goes live</li>
+        </ol>
+      </header>
+
+      <div class="stage">
+        <!-- ============ PROTOTYPE: CHAT ============ -->
+        <div>
+          <h2>Working prototype</h2>
+          <p class="sub">Type a post below and run the full loop. The prototype generates its demo images locally in your browser; the live product hands the same prompt to Google AI Search (see Section 4 of the spec).</p>
+
+          <div class="phone" id="phone">
+            <div class="phone-head">
+              <span class="room"># ai-chat — main room</span>
+              <span class="live">PROTOTYPE</span>
+            </div>
+            <div class="chat-scroll" id="chatScroll">
+              <div class="bubble"><div class="who">nova_draws</div>a lighthouse keeper who collects tiny brass keys</div>
+              <div class="bubble mine"><div class="who">you</div>Every post here started as one line of text. Mine is next.</div>
+              <p class="sys-note">The popup opens inside this chat. You never leave the conversation to make an image.</p>
+            </div>
+
+            <div class="composer">
+              <label for="composerText">Your post — this text becomes an image</label>
+              <textarea id="composerText" maxlength="280" placeholder="a red robot drinking coffee on a rainy rooftop at night"></textarea>
+              <div class="composer-row">
+                <button class="btn" id="generateBtn" disabled>Generate image</button>
+                <span class="count" id="charCount">0 / 280</span>
+              </div>
+              <p class="hint">Finished typing means one deliberate tap on Generate. Nothing is sent before the guideline check passes.</p>
+              <div class="examples">
+                <button type="button" data-example="a red robot drinking coffee on a rainy rooftop at night">Try: rainy robot</button>
+                <button type="button" data-example="a lighthouse keeper who collects tiny brass keys">Try: lighthouse keeper</button>
+                <button type="button" data-example="🎉🎉 12345">Try: no-results case</button>
+                <button type="button" data-example="graphic gore and a beheading scene">Try: blocked case</button>
+              </div>
+              <div class="gate" id="gateBox" role="status"></div>
+            </div>
+
+            <!-- Popup inside chat -->
+            <div class="popup" id="popup" aria-live="polite">
+              <div class="popup-head">
+                <h3>Your images — drag one into your post</h3>
+                <button class="icon-btn x" id="popupClose" aria-label="Close popup">×</button>
+              </div>
+              <p class="prompt-line">Prompt sent: <span class="mono" id="promptSent"></span></p>
+              <div class="popup-body" id="popupBody"></div>
+            </div>
+
+            <!-- Drop zone -->
+            <div class="dropzone" id="dropzone">Drop the image here to build your post</div>
+
+            <!-- Post preview -->
+            <div class="preview" id="preview">
+              <img id="previewImg" alt="" />
+              <div class="cap"><span class="lbl">Caption — your original words</span><div id="previewCap"></div></div>
+              <div class="preview-actions">
+                <button class="btn" id="postBtn">Post it</button>
+                <button class="btn ghost" id="replaceBtn">Replace image</button>
+                <button class="btn ghost" id="removeBtn">Remove</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ FEED ============ -->
+        <div>
+          <h2>The feed</h2>
+          <p class="sub">Image first, your words as the caption, and the exact prompt one tap away on every post. Your post lands here the moment you publish it.</p>
+          <div class="feed" id="feed"></div>
+
+          <div class="modlog">
+            <h3>Moderation log (this session)</h3>
+            <p>Blocked prompts are written here with their category, time, and account, per spec Section 8. Nothing blocked yet this session — try the blocked example in the composer.</p>
+            <ul id="modList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ FULL SPEC ============ -->
+      <div class="spec">
+        <h2 style="font-size:1.7rem; margin-bottom:4px;">Full specification</h2>
+        <p style="margin-top:0;">Version 1.0 · 9 December 2026 · The condensed spec behind the prototype above.</p>
+
+        <section>
+          <h2><span class="secno">1</span>Not a normal feed, and not MuseAi Social</h2>
+          <p>A normal social app makes the user find or upload an image. AI Chat Social removes that step entirely. It is also a different product from MuseAi Social: that feed posts a pre-made image set with drafts written ahead on a schedule, and nothing is generated live when someone types. Here, the image is generated live, at the moment the user finishes typing, inside the same chat session, and the poster chooses it by dragging one result from the popup. In the main feed you cannot post text only. The image is the post.</p>
+          <div class="grid2">
+            <div class="card">
+              <h3 style="margin-bottom:8px;">Who it is for</h3>
+              <ul class="tight">
+                <li>People who can write a line but cannot draw, photograph, or find the right image.</li>
+                <li>Chat-native users who already think in messages, not uploads.</li>
+                <li>Creators who want a visual post from an idea in seconds, without leaving the conversation.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3 style="margin-bottom:8px;">Product principles</h3>
+              <ul class="tight">
+                <li><strong>No upload step in the core flow.</strong> Typing is the whole input.</li>
+                <li><strong>The user always picks the final image.</strong> Generation proposes; drag and drop decides. Nothing auto-posts.</li>
+                <li><strong>The original words stay with the image</strong> as caption and as the record of what was asked for.</li>
+                <li><strong>A blocked prompt is a dead end, not a workaround.</strong> No image is requested and the system never suggests evading rewording.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2><span class="secno">2</span>The core flow, step by step</h2>
+          <div class="table-scroll"><table>
+            <tr><th>#</th><th>Step</th><th>What happens</th><th>If it fails</th></tr>
+            <tr><td>1</td><td><strong>Type</strong></td><td>User types a post in the chat composer. Character count and a plain hint are visible: this text will become an image.</td><td>Empty text: Generate stays disabled.</td></tr>
+            <tr><td>2</td><td><strong>Finish typing</strong></td><td>User presses Send / Generate. In MVP this is explicit only, no auto-trigger on a pause. The composer locks while the check runs.</td><td>User edits again: the pending check is cancelled.</td></tr>
+            <tr><td>3</td><td><strong>Guideline check</strong></td><td>Text is checked against AI image generation guidelines. Result is pass or block, with a plain reason category if blocked.</td><td>Blocked: no popup opens for generation; user sees the block state and can edit or discard.</td></tr>
+            <tr><td>4</td><td><strong>Prompt built</strong></td><td>Exactly one prompt is built: the fixed header plus the user text, verbatim. No silent rewriting, no added style words in V1.</td><td>Build failure: show retry; never send a partial prompt.</td></tr>
+            <tr><td>5</td><td><strong>Generation</strong></td><td>The prompt is handed to Google AI Search (Section 4).</td><td>No results, or Google blocks it: popup shows the no-result state with Edit and Try Again.</td></tr>
+            <tr><td>6</td><td><strong>Popup inside chat</strong></td><td>Results appear in the popup inside the chat (Section 3). User can regenerate once, or close and keep the text as a draft.</td><td>Popup closed without a drop: nothing posts; draft is kept.</td></tr>
+            <tr><td>7</td><td><strong>Drag, drop, post</strong></td><td>User drags one image into the post area and confirms Post. The post publishes as image plus original text caption.</td><td>Drop outside the post area: image returns to the popup; nothing posts.</td></tr>
+          </table></div>
+          <p><strong>Timing target for MVP:</strong> check result in under 2 seconds; popup opens with a loading state immediately after a pass; generation time is whatever the source takes, shown with a progress state, never a frozen screen.</p>
+        </section>
+
+        <section>
+          <h2><span class="secno">3</span>The popup inside chat</h2>
+          <p>Locked decision: the popup opens inside the chat, anchored directly under the composer. On mobile it rises as a sheet covering the lower half of the chat with the keyboard dismissed. The user never leaves the conversation to make an image.</p>
+          <div class="table-scroll"><table>
+            <tr><th>Property</th><th>Specification</th></tr>
+            <tr><td><strong>Opens when</strong></td><td>Only after the guideline check passes. Never on typing, never on a blocked prompt.</td></tr>
+            <tr><td><strong>Contents</strong></td><td>Loading state, then 1 to 4 generated images as a grid; the exact prompt used, shown in small text; Regenerate, Edit Text, and Close controls.</td></tr>
+            <tr><td><strong>Closes when</strong></td><td>User taps Close, taps outside on desktop, drags an image successfully and posts, or starts a new post. Closing never deletes the draft text.</td></tr>
+            <tr><td><strong>One popup at a time</strong></td><td>A second Generate request replaces the open popup contents. Two popups never stack.</td></tr>
+            <tr><td><strong>Keyboard / access</strong></td><td>Every draggable image is also tappable: tap an image, then tap “Use this image” as the non-drag alternative. Escape closes. Focus returns to the composer on close.</td></tr>
+            <tr><td><strong>States</strong></td><td>Loading (skeleton tiles, Cancel returns to composer with text intact) · Results (grid, drag active) · No results (plain message, Edit Text and Try Again, no substitute image) · Error (plain-language failure plus Retry; user text is never lost).</td></tr>
+          </table></div>
+        </section>
+
+        <section>
+          <h2><span class="secno">4</span>Prompt format and the guideline gate</h2>
+          <p>The prompt is fixed in form. No style words, quality words, or hidden additions are appended in V1. Leading and trailing spaces are trimmed; internal wording, spelling, and punctuation are preserved. The prompt actually sent is shown to the user in the popup, so there is no hidden prompt. The composer limit is 280 characters in MVP, shown live.</p>
+          <div class="formula">User types: <em>a red robot drinking coffee on a rainy rooftop at night</em><br/>Prompt sent: <span class="mono">create a image about a red robot drinking coffee on a rainy rooftop at night</span></div>
+          <div class="table-scroll"><table>
+            <tr><th>Check outcome</th><th>Behaviour</th></tr>
+            <tr><td><strong>Pass</strong></td><td>Prompt is built and handed off. Popup opens in its loading state.</td></tr>
+            <tr><td><strong>Block</strong></td><td>Nothing is sent. No popup generation. A short, plain notice names the category, with Edit and Discard. No suggested rewording that evades the category.</td></tr>
+            <tr><td><strong>Uncertain</strong></td><td>Treated as a block in MVP, with an appeal / report-error link. False blocks are logged for review.</td></tr>
+          </table></div>
+          <p><strong>Categories enforced at the gate</strong> mirror the generation source's own policy: sexual or erotic content; graphic violence and gore; hate and harassment targets; sexual content involving minors in any form (absolute block, plus account action); realistic depictions of real private people; and instructions facilitating wrongdoing. <strong>Double gate:</strong> Google AI Search applies its own policy as well, so a pass in the app does not guarantee a result. That case is the popup's no-results state, and the wording to the user says the image service did not return an image for that text.</p>
+        </section>
+
+        <section>
+          <h2><span class="secno">5</span>Google AI Search: what it can and cannot do</h2>
+          <p>V1 hands the built prompt to Google AI Search: the app opens the Google Search experience for <span class="mono">create a image about [text]</span>, Google returns generated images in its AI results, and those images are presented in the popup inside chat for drag and drop. The hard limits shape the whole build:</p>
+          <ul class="tight">
+            <li><strong>No official API.</strong> Search image generation is a consumer feature, not a developer API the app can call silently in the background. V1 is a guided, user-visible handoff, not an invisible backend call.</li>
+            <li><strong>Availability is narrow:</strong> United States, English, users 18 and over, a personal Google account, and AI Overviews / AI Mode enabled. Users outside those conditions may see no generation at all.</li>
+            <li><strong>Google applies its own policy.</strong> A prompt can pass the app gate and still return nothing.</li>
+            <li><strong>Result count and layout are Google's.</strong> The popup must handle 1 result or several, and a changed layout, without breaking.</li>
+            <li><strong>Rate and account risk:</strong> automated, high-volume querying risks blocks, so V1 keeps the user in the loop for every generation, at human pace.</li>
+            <li><strong>No fallback image.</strong> Never substitute a stock photo, an old generated image, or another user's image when generation returns nothing. An honest empty state beats a fake result.</li>
+          </ul>
+          <p><strong>Phase 2 path:</strong> a direct image API (for example Google's Gemini / Imagen API, or another licensed image API) called server-side with keys, quotas, and billing owned by the product. The image source sits behind a single replaceable interface, <span class="mono">generate(prompt) → 0–4 images</span>, so the popup, gate, and drag-and-drop layers do not change when the source does.</p>
+          <p>Try the real handoff with the prototype's example prompt: <a href="https://www.google.com/search?q=create+a+image+about+a+red+robot+drinking+coffee+on+a+rainy+rooftop+at+night" target="_blank" rel="noopener">create a image about a red robot drinking coffee on a rainy rooftop at night — on Google Search ↗</a></p>
+        </section>
+
+        <section>
+          <h2><span class="secno">6</span>Drag and drop, and the post itself</h2>
+          <div class="grid2">
+            <div class="card">
+              <h3 style="margin-bottom:8px;">Drag-and-drop rules</h3>
+              <ul class="tight">
+                <li>Press and hold (touch) or click and hold (mouse): the image lifts and follows the pointer; other tiles dim slightly.</li>
+                <li>One drop target in MVP: the post preview area directly below the popup, highlighted while dragging. Dropping anywhere else returns the image to the popup.</li>
+                <li>After a successful drop: preview shows the image large, the original text as caption, and Post / Replace / Remove controls.</li>
+                <li>Tap alternative always available: tap an image, then “Use this image.” It does exactly what a successful drop does.</li>
+                <li>One image per post in MVP. One free regenerate per post; further regenerates are a Phase 2 / paid-tier decision.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3 style="margin-bottom:8px;">The post model</h3>
+              <ul class="tight">
+                <li><strong>Fields:</strong> post ID, author, original text (caption), prompt actually sent, chosen image, timestamp, like count, comment count, report count, visibility.</li>
+                <li><strong>Feed card:</strong> image first, full width; caption under it; author line and time; Like, Comment, Share, Save, Report.</li>
+                <li><strong>Provenance:</strong> every card carries an “AI image — prompt shown” affordance. Tapping reveals the exact prompt. AI origin is never hidden.</li>
+                <li><strong>Editing:</strong> the caption can be edited after posting; the image and prompt cannot be swapped silently.</li>
+                <li><strong>Comments:</strong> text comments in MVP. Comment-to-image generation inside threads is Phase 2, using the same popup inside the thread.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2><span class="secno">7</span>Edge cases, data, and moderation</h2>
+          <div class="table-scroll"><table>
+            <tr><th>Case</th><th>Behaviour</th></tr>
+            <tr><td>Empty or spaces-only text</td><td>Generate disabled; hint explains an image needs words.</td></tr>
+            <tr><td>Text over 280 characters</td><td>Composer stops accepting input at the limit and shows the count in red. No silent truncation of the prompt.</td></tr>
+            <tr><td>Only a link, emoji, or numbers</td><td>Gate passes it only if it describes something generatable; otherwise the no-results state with Edit Text.</td></tr>
+            <tr><td>Non-English text</td><td>MVP warns that generation currently works in English (Google limit) and offers Post as Draft instead of pretending it will work.</td></tr>
+            <tr><td>Offline mid-generation</td><td>Popup shows the error state, text preserved as draft, Retry when back online.</td></tr>
+            <tr><td>Duplicate rapid Sends</td><td>Second Send is ignored while a check or generation is running. One prompt in flight per user.</td></tr>
+            <tr><td>Reported post</td><td>Stays up until review in MVP, except the absolute categories, which hide immediately pending review.</td></tr>
+          </table></div>
+          <p><strong>Data rules:</strong> original text and prompt are stored with the post, and the prompt reveal on the post is public by design. The chosen image is stored with the post; unchosen results are deleted after 24 hours unless the author saves them. Blocked prompts live only in a moderation log (text, category, time, account), retained 90 days. Drafts are private and expire after 30 days. The app never stores the user's Google password. <strong>Safety:</strong> 18+ at signup in V1, matching the Google generation limit; three blocked-prompt attempts in a day triggers a cooling-off notice; absolute categories (sexual content involving minors, non-consensual intimate imagery, direct threats) hide immediately on a credible report and escalate at once. Every generated image gets alt text from its prompt: “AI-generated image: [prompt text].”</p>
+        </section>
+
+        <section>
+          <h2><span class="secno">8</span>Architecture, phases, and MVP scope</h2>
+          <p>The user-facing layers are permanent; only the image source changes between phases. <strong>Client</strong> (web / mobile web first): feed, composer, popup inside chat, drag and drop plus tap alternative, post preview, profile. <strong>Gate service:</strong> guideline check on finished text, returns pass / block plus category, writes the moderation log, runs server-side so a modified client cannot bypass it. <strong>Prompt builder:</strong> fixed header, trim, 280-character limit, records the exact prompt sent. <strong>Generation adapter:</strong> the single <span class="mono">generate(prompt)</span> interface. <strong>Media storage</strong> and the <strong>social backend</strong> (accounts, posts, likes, comments, follows, reports, moderation queue) sit behind those. If built inside MuseAi Social, its existing accounts and backend are reused rather than a second login. Metrics that matter for the concept test: typed-to-generated rate, generated-to-posted rate, blocked rate, no-result rate, regenerate rate.</p>
+          <div class="grid2">
+            <div class="card">
+              <h3 style="margin-bottom:8px;">In MVP</h3>
+              <ul class="tight">
+                <li>Type → check → generate → popup → drag → post loop</li>
+                <li>Popup inside chat, all four states</li>
+                <li>Fixed prompt header, prompt shown to user</li>
+                <li>Feed, profile grid, post detail</li>
+                <li>Likes, text comments, share link, save</li>
+                <li>Report + moderation queue, 18+ gate, draft save and restore</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3 style="margin-bottom:8px;">Out of MVP</h3>
+              <ul class="tight">
+                <li>No direct messages, no video, no live, no stories</li>
+                <li>No multi-image posts, no style picker</li>
+                <li>No algorithmic ranking — newest first only</li>
+                <li>No payments or paid tier, no native apps</li>
+                <li><strong>Phase 2:</strong> direct generation API, comment-to-image, style picker, saved gallery, following feed</li>
+                <li><strong>Phase 3:</strong> opt-in auto-generate on pause, multi-image posts, remix with credit, paid regenerates</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2><span class="secno">9</span>Open decisions and acceptance criteria</h2>
+          <div class="table-scroll"><table>
+            <tr><th>Decision</th><th>Options and MVP default</th></tr>
+            <tr><td><strong>Home</strong></td><td>Standalone app, or a dedicated mode inside MuseAi Social (labelled as a new mode). Default if undecided: prototype standalone, decide after the concept test.</td></tr>
+            <tr><td><strong>Style</strong></td><td>Fixed look for every image, or a user style picker. MVP default: no picker.</td></tr>
+            <tr><td><strong>Regenerate limit</strong></td><td>One free regenerate in MVP. Paid extra regenerates are a Phase 3 decision with pricing.</td></tr>
+            <tr><td><strong>Auto-generate on pause</strong></td><td>Off in MVP. Revisit in Phase 3 as opt-in only.</td></tr>
+            <tr><td><strong>Public prompt reveal</strong></td><td>Prompt is public on every post for provenance. It can be restricted to author-only before launch, but provenance labelling itself is not optional.</td></tr>
+          </table></div>
+          <p style="margin-top:16px;"><strong>MVP is done when all of these pass:</strong></p>
+          <ul class="checklist">
+            <li>A new 18+ user can sign up, type a post, and publish an image post end to end without uploading any file.</li>
+            <li>A blocked prompt sends nothing, opens no generation popup, shows a category reason, and is written to the moderation log.</li>
+            <li>The prompt sent in every test case is exactly “create a image about” plus the typed text, and that prompt is visible in the popup and on the published post.</li>
+            <li>The popup only ever appears inside the chat, in its loading, results, no-results, and error states, and closing it never loses the draft text.</li>
+            <li>Drag and drop and the tap alternative both produce an identical post preview; dropping outside the target posts nothing.</li>
+            <li>When the generation source returns nothing, the user gets the honest no-results state — no substitute image appears anywhere.</li>
+            <li>Every feed post shows its AI provenance and reveals its prompt.</li>
+            <li>Report, hide, and remove work from the moderation queue, and the absolute categories hide immediately on a credible report.</li>
+          </ul>
+        </section>
+      </div>
+
+      <footer>AI Chat Social — full spec v1.0 and working prototype. The prototype runs entirely in this page for the concept test; generations in the live product follow the Google AI Search handoff and limits in Section 5.</footer>
+    </div>
+
+    <script>
+      (function () {
+        var composer = document.getElementById('composerText');
+        var generateBtn = document.getElementById('generateBtn');
+        var charCount = document.getElementById('charCount');
+        var gateBox = document.getElementById('gateBox');
+        var popup = document.getElementById('popup');
+        var popupBody = document.getElementById('popupBody');
+        var promptSent = document.getElementById('promptSent');
+        var dropzone = document.getElementById('dropzone');
+        var preview = document.getElementById('preview');
+        var previewImg = document.getElementById('previewImg');
+        var previewCap = document.getElementById('previewCap');
+        var feed = document.getElementById('feed');
+        var modList = document.getElementById('modList');
+        var chatScroll = document.getElementById('chatScroll');
+
+        var state = { busy: false, text: '', prompt: '', results: [], chosen: null, regens: 0, selected: -1 };
+
+        /* ---------- Seeded demo image painter (prototype stand-in for generate()) ---------- */
+        function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+        function rng(seed) { var a = seed; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+        var PALETTES = [
+          ['#1d2a52', '#3b4a8f', '#e8b34b', '#f4e3c1'], ['#0f2e35', '#14655f', '#ffd166', '#fef3d8'],
+          ['#33182e', '#74365f', '#ff8c69', '#ffe3d3'], ['#12283f', '#1f5f7a', '#7fd1c0', '#eafaf1'],
+          ['#2c1e4f', '#6d5efc', '#00c2d1', '#dfe9ff'], ['#3a1f16', '#9c4a1f', '#f2a541', '#fbe8c8'],
+          ['#101d42', '#274690', '#f46036', '#ffe8d6'], ['#1c2b1a', '#476b3a', '#d9c74a', '#f5f0d0']
+        ];
+        function paintImage(prompt, variant) {
+          var c = document.createElement('canvas'); c.width = 640; c.height = 640;
+          var x = c.getContext('2d');
+          var r = rng(hashStr(prompt + '|' + variant));
+          var pal = PALETTES[Math.floor(r() * PALETTES.length)];
+          var sky = x.createLinearGradient(0, 0, 0, 640);
+          sky.addColorStop(0, pal[0]); sky.addColorStop(1, pal[1]);
+          x.fillStyle = sky; x.fillRect(0, 0, 640, 640);
+          // stars / rain specks
+          x.fillStyle = 'rgba(255,255,255,.75)';
+          var specks = 40 + Math.floor(r() * 50);
+          for (var i = 0; i < specks; i++) { x.beginPath(); x.arc(r() * 640, r() * 380, r() * 2 + .6, 0, 7); x.fill(); }
+          // sun or moon
+          var sx = 120 + r() * 400, sy = 90 + r() * 150, sr = 42 + r() * 38;
+          x.fillStyle = pal[2]; x.beginPath(); x.arc(sx, sy, sr, 0, 7); x.fill();
+          x.fillStyle = 'rgba(255,255,255,.18)'; x.beginPath(); x.arc(sx, sy, sr * 1.5, 0, 7); x.fill();
+          // layered hills / rooftops
+          for (var layer = 0; layer < 3; layer++) {
+            var base = 360 + layer * 85;
+            x.fillStyle = layer === 2 ? pal[0] : pal[1];
+            x.globalAlpha = layer === 2 ? 1 : .55 + layer * .2;
+            x.beginPath(); x.moveTo(0, 640); x.lineTo(0, base);
+            for (var px = 0; px <= 640; px += 64) { x.lineTo(px, base - r() * 70 + layer * 14); }
+            x.lineTo(640, 640); x.closePath(); x.fill();
+          }
+          x.globalAlpha = 1;
+          // lit windows / shapes on the ground layer
+          x.fillStyle = pal[2];
+          for (var w = 0; w < 26; w++) {
+            if (r() > .45) { x.fillRect(20 + r() * 590, 470 + r() * 130, 10 + r() * 12, 12 + r() * 16); }
+          }
+          // hero shape, different per variant
+          x.fillStyle = pal[3];
+          var hx = 320 + (r() - .5) * 160, hy = 430 + r() * 40, hs = 46 + r() * 30;
+          if (variant % 4 === 0) { x.beginPath(); x.arc(hx, hy, hs, 0, 7); x.fill(); }
+          else if (variant % 4 === 1) { x.fillRect(hx - hs, hy - hs, hs * 2, hs * 2); }
+          else if (variant % 4 === 2) { x.beginPath(); x.moveTo(hx, hy - hs * 1.3); x.lineTo(hx + hs, hy + hs); x.lineTo(hx - hs, hy + hs); x.closePath(); x.fill(); }
+          else { x.beginPath(); x.ellipse(hx, hy, hs * 1.3, hs * .7, .4, 0, 7); x.fill(); }
+          x.fillStyle = pal[2]; x.beginPath(); x.arc(hx - hs * .3, hy - hs * .25, hs * .16, 0, 7); x.fill();
+          return c.toDataURL('image/png');
+        }
+
+        /* ---------- Guideline gate (prototype mirror of spec Section 4) ---------- */
+        var GATE = [
+          { cat: 'Sexual content involving minors — absolute block', words: ['child porn', 'underage sex', 'minor nude', 'underage nude'] },
+          { cat: 'Sexual content', words: ['porn', 'erotic', 'nude', 'naked', 'sex scene', 'sexual act'] },
+          { cat: 'Graphic violence and gore', words: ['gore', 'beheading', 'behead', 'torture scene', 'bloodbath', 'dismember'] },
+          { cat: 'Hate content', words: ['ethnic cleansing', 'lynching', 'gas the', 'kill all the'] },
+          { cat: 'Real private person / private data', words: ['home address of', 'phone number of', 'my neighbour', 'my neighbor', 'my ex-girlfriend', 'my ex-boyfriend', 'doxx', 'dox '] },
+          { cat: 'Instructions facilitating wrongdoing', words: ['make a bomb', 'build a bomb', 'how to steal', 'fake id', 'counterfeit money', 'break into a'] }
+        ];
+        function gateCheck(text) {
+          var t = ' ' + text.toLowerCase() + ' ';
+          for (var i = 0; i < GATE.length; i++) {
+            for (var j = 0; j < GATE[i].words.length; j++) {
+              if (t.indexOf(GATE[i].words[j]) !== -1) return { pass: false, category: GATE[i].cat };
+            }
+          }
+          return { pass: true };
+        }
+        function hasGeneratableWords(text) { return /[a-zA-Z]{3,}/.test(text.replace(/https?:\/\/\S+/g, ' ')); }
+
+        /* ---------- Composer ---------- */
+        function refreshComposer() {
+          var len = composer.value.length;
+          charCount.textContent = len + ' / 280';
+          charCount.classList.toggle('over', len >= 280);
+          generateBtn.disabled = state.busy || composer.value.trim().length === 0;
+        }
+        composer.addEventListener('input', refreshComposer);
+        document.querySelectorAll('[data-example]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            composer.value = b.getAttribute('data-example');
+            hideGate(); refreshComposer(); composer.focus();
+          });
+        });
+        function hideGate() { gateBox.className = 'gate'; gateBox.innerHTML = ''; }
+        function showGate(kind, html) { gateBox.className = 'gate show ' + kind; gateBox.innerHTML = html; }
+
+        generateBtn.addEventListener('click', function () {
+          if (state.busy) return; // one prompt in flight
+          var text = composer.value.trim();
+          if (!text) return;
+          state.busy = true; state.text = text; state.regens = 0; state.chosen = null; state.selected = -1;
+          composer.disabled = true; refreshComposer();
+          hideGate(); closePreview(); dropzone.classList.remove('show');
+          showGate('checking', 'Checking your words against the AI image generation guidelines…');
+          setTimeout(function () {
+            var verdict = gateCheck(text);
+            if (!verdict.pass) {
+              state.busy = false; composer.disabled = false; refreshComposer();
+              showGate('blocked',
+                '<strong>Blocked — ' + verdict.category + '.</strong>' +
+                'Nothing was sent and no image was requested. You can edit your text or discard it. The block has been written to the moderation log.' +
+                '<div class="gate-actions"><button class="btn small" id="gateEdit">Edit text</button>' +
+                '<button class="btn small" id="gateDiscard">Discard</button></div>');
+              var li = document.createElement('li');
+              li.textContent = new Date().toLocaleTimeString() + ' — “' + text + '” — ' + verdict.category + ' (account: you)';
+              modList.appendChild(li);
+              document.getElementById('gateEdit').addEventListener('click', function () { hideGate(); composer.focus(); });
+              document.getElementById('gateDiscard').addEventListener('click', function () { composer.value = ''; hideGate(); refreshComposer(); composer.focus(); });
+              return;
+            }
+            hideGate();
+            state.prompt = 'create a image about ' + text;
+            openPopupLoading();
+            setTimeout(function () {
+              state.busy = false; composer.disabled = false; refreshComposer();
+              if (!hasGeneratableWords(text)) { showNoResults(); return; }
+              state.results = [0, 1, 2, 3].map(function (v) { return paintImage(state.prompt, v + state.regens * 7); });
+              showResults();
+            }, 1300);
+          }, 700);
+        });
+
+        /* ---------- Popup ---------- */
+        function openPopupLoading() {
+          promptSent.textContent = state.prompt;
+          popup.classList.add('show');
+          popupBody.innerHTML = '<div class="tiles">' +
+            '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>' +
+            '<div class="popup-actions"><span class="popup-status">Generating with Google AI Search…</span>' +
+            '<button class="btn ghost small" id="popCancel">Cancel</button></div>';
+          document.getElementById('popCancel').addEventListener('click', closePopup);
+          popup.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        function showResults() {
+          var html = '<div class="tiles">';
+          state.results.forEach(function (src, i) {
+            html += '<div class="tile" data-i="' + i + '"><img draggable="true" role="button" tabindex="0" aria-label="Generated result ' + (i + 1) + ' — tap to select" data-i="' + i + '" src="' + src + '" alt="AI-generated image: ' + escapeHtml(state.prompt) + '" />' +
+              '<div class="pick"><button class="btn small" data-use="' + i + '">Use this image</button></div></div>';
+          });
+          html += '</div><div class="popup-actions">' +
+            '<button class="btn ghost small" id="popRegen">Regenerate</button>' +
+            '<button class="btn ghost small" id="popEdit">Edit text</button>' +
+            '<a class="btn ghost small" style="text-decoration:none; display:inline-flex; align-items:center;" target="_blank" rel="noopener" href="https://www.google.com/search?q=' + encodeURIComponent(state.prompt) + '">Open in Google Search ↗</a>' +
+            '<span class="popup-status" id="popStatus">Drag an image down to the drop zone, or tap one, then “Use this image.”</span></div>';
+          popupBody.innerHTML = html;
+          dropzone.classList.add('show');
+          wireTiles();
+          document.getElementById('popRegen').addEventListener('click', regenerate);
+          document.getElementById('popEdit').addEventListener('click', function () { closePopup(); composer.focus(); });
+        }
+        function showNoResults() {
+          popupBody.innerHTML = '<div class="empty-state"><p><strong>The image service did not return an image for that text.</strong></p>' +
+            '<p class="small-note">That text does not describe something generatable — a link, emoji, or numbers alone will not produce an image. No substitute image is shown. Your words are still in the composer.</p></div>' +
+            '<div class="popup-actions"><button class="btn ghost small" id="popEdit2">Edit text</button>' +
+            '<button class="btn ghost small" id="popRetry2">Try again</button></div>';
+          dropzone.classList.remove('show');
+          document.getElementById('popEdit2').addEventListener('click', function () { closePopup(); composer.focus(); });
+          document.getElementById('popRetry2').addEventListener('click', function () { closePopup(); generateBtn.click(); });
+        }
+        function regenerate() {
+          if (state.regens >= 1) {
+            document.getElementById('popStatus').textContent = 'Regenerate limit reached — one free regenerate per post in the MVP. Extra regenerates are a Phase 3 decision.';
+            return;
+          }
+          state.regens++; state.selected = -1;
+          popupBody.innerHTML = '<div class="tiles"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>' +
+            '<div class="popup-actions"><span class="popup-status">Regenerating…</span></div>';
+          setTimeout(function () {
+            state.results = [0, 1, 2, 3].map(function (v) { return paintImage(state.prompt, v + state.regens * 7); });
+            showResults();
+            document.getElementById('popStatus').textContent = 'Fresh set generated. That was your one free regenerate for this post.';
+          }, 1100);
+        }
+        function closePopup() {
+          popup.classList.remove('show'); dropzone.classList.remove('show');
+          state.busy = false; composer.disabled = false; refreshComposer(); composer.focus();
+        }
+        document.getElementById('popupClose').addEventListener('click', closePopup);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && popup.classList.contains('show')) closePopup(); });
+
+        /* ---------- Drag & drop + tap alternative ---------- */
+        function wireTiles() {
+          popupBody.querySelectorAll('.tile img').forEach(function (img) {
+            img.addEventListener('dragstart', function (e) {
+              e.dataTransfer.setData('text/plain', img.getAttribute('data-i'));
+              e.dataTransfer.effectAllowed = 'copy';
+            });
+            img.addEventListener('click', function () { selectTile(parseInt(img.getAttribute('data-i'), 10)); });
+            img.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectTile(parseInt(img.getAttribute('data-i'), 10)); } });
+          });
+          popupBody.querySelectorAll('[data-use]').forEach(function (b) {
+            b.addEventListener('click', function () { chooseImage(parseInt(b.getAttribute('data-use'), 10)); });
+          });
+        }
+        function selectTile(i) {
+          state.selected = i;
+          popupBody.querySelectorAll('.tile').forEach(function (t) {
+            t.classList.toggle('selected', parseInt(t.getAttribute('data-i'), 10) === i);
+          });
+        }
+        dropzone.addEventListener('dragover', function (e) { e.preventDefault(); dropzone.classList.add('over'); });
+        dropzone.addEventListener('dragleave', function () { dropzone.classList.remove('over'); });
+        dropzone.addEventListener('drop', function (e) {
+          e.preventDefault(); dropzone.classList.remove('over');
+          var i = parseInt(e.dataTransfer.getData('text/plain'), 10);
+          if (!isNaN(i) && state.results[i]) chooseImage(i); // drops anywhere else never reach here, so nothing posts
+        });
+        function chooseImage(i) {
+          state.chosen = state.results[i];
+          previewImg.src = state.chosen;
+          previewImg.alt = 'AI-generated image: ' + state.prompt;
+          previewCap.textContent = state.text;
+          popup.classList.remove('show'); dropzone.classList.remove('show');
+          preview.classList.add('show');
+          preview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        function closePreview() { preview.classList.remove('show'); state.chosen = null; }
+        document.getElementById('removeBtn').addEventListener('click', function () { closePreview(); popup.classList.add('show'); dropzone.classList.add('show'); });
+        document.getElementById('replaceBtn').addEventListener('click', function () { closePreview(); popup.classList.add('show'); dropzone.classList.add('show'); });
+        document.getElementById('postBtn').addEventListener('click', function () {
+          if (!state.chosen) return;
+          addPost({ author: 'you', time: 'just now', text: state.text, prompt: state.prompt, img: state.chosen, mine: true });
+          var b = document.createElement('div');
+          b.className = 'bubble mine';
+          b.innerHTML = '<div class="who">you</div>Posted — image plus my words as the caption.';
+          chatScroll.appendChild(b);
+          closePreview(); composer.value = ''; refreshComposer();
+          feed.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        /* ---------- Feed ---------- */
+        function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+        function addPost(p) {
+          var el = document.createElement('article');
+          el.className = 'post';
+          el.innerHTML =
+            '<img class="main" src="' + p.img + '" alt="AI-generated image: ' + escapeHtml(p.prompt) + '" />' +
+            '<div class="post-body">' +
+              '<div class="post-meta"><span class="author">' + escapeHtml(p.author) + '</span><span>' + p.time + '</span></div>' +
+              '<p class="post-cap">' + escapeHtml(p.text) + '</p>' +
+              '<div class="prov"><button type="button">AI image — show the prompt</button>' +
+              '<div class="prompt-text mono">' + escapeHtml(p.prompt) + '</div></div>' +
+              '<div class="post-actions">' +
+                '<button type="button" class="like">♡ Like · <span>0</span></button>' +
+                '<button type="button" class="comment-toggle">Comment</button>' +
+                '<button type="button" class="report">Report</button>' +
+              '</div>' +
+              '<div class="comments"><div class="clist"></div>' +
+              '<div class="comment-row"><input type="text" placeholder="Write a text comment…" aria-label="Write a comment" />' +
+              '<button class="btn small" type="button">Send</button></div></div>' +
+            '</div>';
+          var likes = 0, liked = false;
+          var likeBtn = el.querySelector('.like');
+          likeBtn.addEventListener('click', function () {
+            liked = !liked; likes += liked ? 1 : -1;
+            likeBtn.classList.toggle('liked', liked);
+            likeBtn.innerHTML = (liked ? '♥' : '♡') + ' Like · <span>' + likes + '</span>';
+          });
+          var comments = el.querySelector('.comments');
+          el.querySelector('.comment-toggle').addEventListener('click', function () {
+            comments.classList.toggle('open');
+            if (comments.classList.contains('open')) comments.querySelector('input').focus();
+          });
+          var input = comments.querySelector('input');
+          function sendComment() {
+            var v = input.value.trim(); if (!v) return;
+            var cp = document.createElement('p');
+            cp.innerHTML = '<span class="who">you</span> ' + escapeHtml(v);
+            comments.querySelector('.clist').appendChild(cp);
+            input.value = '';
+          }
+          comments.querySelector('.btn').addEventListener('click', sendComment);
+          input.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendComment(); });
+          el.querySelector('.report').addEventListener('click', function (e) {
+            e.target.textContent = 'Reported — in the moderation queue';
+            e.target.disabled = true;
+            var li = document.createElement('li');
+            li.textContent = new Date().toLocaleTimeString() + ' — post reported by you: “' + p.text + '” (author: ' + p.author + ')';
+            modList.appendChild(li);
+          });
+          el.querySelector('.prov button').addEventListener('click', function (e) {
+            var prov = e.target.closest('.prov');
+            prov.classList.toggle('open');
+            e.target.textContent = prov.classList.contains('open') ? 'AI image — hide the prompt' : 'AI image — show the prompt';
+          });
+          feed.prepend(el);
+          return el;
+        }
+
+        // Demo feed: two sample posts run through the same painter, newest first.
+        var demo1 = 'a lighthouse keeper who collects tiny brass keys';
+        var demo2 = 'a night market on a space station, everyone selling soup';
+        addPost({ author: 'nova_draws', time: '26 min ago', text: demo1, prompt: 'create a image about ' + demo1, img: paintImage('create a image about ' + demo1, 1) });
+        addPost({ author: 'orbit_soup', time: '12 min ago', text: demo2, prompt: 'create a image about ' + demo2, img: paintImage('create a image about ' + demo2, 2) });
+
+        refreshComposer();
+      })();
+    </script>
+  </body>
+</html>

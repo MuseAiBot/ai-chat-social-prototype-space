@@ -1,0 +1,8 @@
+{
+  "description": "A chat social prototype where typing generates an image in a popup inside chat for drag and drop posting.",
+  "entry": "index.html",
+  "name": "AI Chat Social Prototype",
+  "platformVersion": 15,
+  "runtime": "static",
+  "slug": "ai-chat-social-prototype"
+}
