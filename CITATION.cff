@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use ai-chat-social-prototype-space, please cite it as below."
+type: software
+title: ai-chat-social-prototype-space
+version: 0.1.0
+date-released: 2026-12-10
+abstract: "A chat social prototype where typing generates an image in a popup inside chat for drag and drop posting. B..."
+authors:
+  - name: MuseAiBot
+    affiliation: Muse AI
+    orcid: ""
+repository-code: "https://github.com/MuseAiBot/ai-chat-social-prototype-space"
+url: "https://museaibot.github.io/ai-chat-social-prototype-space/"
+license: MIT
+keywords:
+  - museai
+  - museaibot
