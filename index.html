@@ -271,7 +271,7 @@
     <div class="wrap">
       <header class="intro">
         <h1>Type it. <span class="grad">The image is made for you.</span></h1>
-  <img src="assets/hero.svg" alt="AI Chat Social Prototype Space" style="width:100%;border-radius:10px;margin:12px 0;">
+  
         <p class="lede">AI Chat Social is a chat-first social network where every post starts as typed text. Finish typing, pass the guideline check, and generated images appear in a popup inside the chat. Drag the one you want into your post. No upload step, ever.</p>
         <ol class="loop-strip">
           <li><span class="n">1</span> Type in chat</li><li class="arrow">→</li>
@@ -315,7 +315,7 @@
                 <button type="button" data-example="🎉🎉 12345">Try: no-results case</button>
                 <button type="button" data-example="graphic gore and a beheading scene">Try: blocked case</button>
               </div>
-              <div class="gate" id="gateBox" role="status"></div>
+              
             </div>
 
             <!-- Popup inside chat -->
@@ -325,7 +325,7 @@
                 <button class="icon-btn x" id="popupClose" aria-label="Close popup">×</button>
               </div>
               <p class="prompt-line">Prompt sent: <span class="mono" id="promptSent"></span></p>
-              <div class="popup-body" id="popupBody"></div>
+              
             </div>
 
             <!-- Drop zone -->
@@ -334,7 +334,7 @@
             <!-- Post preview -->
             <div class="preview" id="preview">
               <img id="previewImg" alt="" />
-              <div class="cap"><span class="lbl">Caption — your original words</span><div id="previewCap"></div></div>
+              <div class="cap"><span class="lbl">Caption — your original words</span></div>
               <div class="preview-actions">
                 <button class="btn" id="postBtn">Post it</button>
                 <button class="btn ghost" id="replaceBtn">Replace image</button>
@@ -348,7 +348,7 @@
         <div>
           <h2>The feed</h2>
           <p class="sub">Image first, your words as the caption, and the exact prompt one tap away on every post. Your post lands here the moment you publish it.</p>
-          <div class="feed" id="feed"></div>
+          
 
           <div class="modlog">
             <h3>Moderation log (this session)</h3>
@@ -689,7 +689,7 @@
           promptSent.textContent = state.prompt;
           popup.classList.add('show');
           popupBody.innerHTML = '<div class="tiles">' +
-            '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>' +
+            '</div>' +
             '<div class="popup-actions"><span class="popup-status">Generating with Google AI Search…</span>' +
             '<button class="btn ghost small" id="popCancel">Cancel</button></div>';
           document.getElementById('popCancel').addEventListener('click', closePopup);
@@ -727,7 +727,7 @@
             return;
           }
           state.regens++; state.selected = -1;
-          popupBody.innerHTML = '<div class="tiles"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>' +
+          popupBody.innerHTML = '<div class="tiles"></div>' +
             '<div class="popup-actions"><span class="popup-status">Regenerating…</span></div>';
           setTimeout(function () {
             state.results = [0, 1, 2, 3].map(function (v) { return paintImage(state.prompt, v + state.regens * 7); });
@@ -809,7 +809,7 @@
                 '<button type="button" class="comment-toggle">Comment</button>' +
                 '<button type="button" class="report">Report</button>' +
               '</div>' +
-              '<div class="comments"><div class="clist"></div>' +
+              '<div class="comments">' +
               '<div class="comment-row"><input type="text" placeholder="Write a text comment…" aria-label="Write a comment" />' +
               '<button class="btn small" type="button">Send</button></div></div>' +
             '</div>';
