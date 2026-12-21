@@ -2,8 +2,6 @@
 
 # AI Chat Social Prototype
 
-![AI Chat Social Prototype Space](assets/hero.svg)
-
 
 Backup snapshot of the Muse space `ai-chat-social-prototype`, saved **Dec 10, 2026**.
 
