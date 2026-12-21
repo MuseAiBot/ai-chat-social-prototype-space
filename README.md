@@ -1,3 +1,5 @@
+> Status: BACKUP SNAPSHOT, saved Dec 10, 2026 unless README says otherwise. Not live canonical.
+
 # AI Chat Social Prototype
 
 ![AI Chat Social Prototype Space](assets/hero.svg)
